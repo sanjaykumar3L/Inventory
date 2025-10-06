@@ -1,0 +1,1318 @@
+<!DOCTYPE html>
+<html lang="en" >
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Futuristic Inventory Management</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    /* Reset and base styles */
+    * {
+      box-sizing: border-box;
+    }
+    body, html {
+      margin: 0; padding: 0;
+      height: 100%;
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #f6f8fc 0%, #e8ebef 100%);
+      color: #222;
+      overflow: hidden;
+      user-select: none;
+    }
+    button, input, select, textarea {
+      font-family: inherit;
+      font-weight: 500;
+      outline-offset: 2px;
+    }
+    a {
+      text-decoration: none;
+      color: inherit;
+    }
+    /* Scrollbar style */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #90a4ae99;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    /* Container & layout */
+    #app {
+      display: flex;
+      height: 100vh;
+      max-height: 100vh;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 20px 40px rgb(0 0 0 / 0.15);
+      overflow: hidden;
+      max-width: 1300px;
+      margin: 1rem auto;
+    }
+    #sidebar {
+      width: 260px;
+      background: linear-gradient(180deg, #1e88e5, #1565c0);
+      color: white;
+      display: flex;
+      flex-direction: column;
+      padding: 1.5rem 1rem;
+      box-shadow: 3px 0px 8px rgb(0 0 0 / 0.15);
+      transition: background 0.4s ease;
+      user-select: none;
+    }
+    #sidebar h1 {
+      font-weight: 700;
+      font-size: 1.5rem;
+      letter-spacing: 2px;
+      margin-bottom: 2rem;
+      text-align: center;
+      text-transform: uppercase;
+      color: #b0d7ff;
+      filter: drop-shadow(0 2px 2px #0c67ff70);
+    }
+    #sidebar nav {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    #sidebar button {
+      background: none;
+      border: none;
+      color: #c3dbff;
+      font-size: 1.03rem;
+      font-weight: 600;
+      padding: 0.75rem 1rem;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: background 0.3s, color 0.3s, box-shadow 0.3s;
+      user-select: none;
+      position: relative;
+      white-space: nowrap;
+    }
+    #sidebar button svg {
+      flex-shrink: 0;
+      width: 19px;
+      height: 19px;
+      stroke-width: 2.1;
+    }
+    #sidebar button.active, #sidebar button:hover {
+      background: #42a5f5;
+      color: white;
+      box-shadow: 0 3px 10px #42a5f5aa;
+    }
+
+    #logoutBtn {
+      margin-top: auto;
+      background: #d32f2f !important;
+      color: #ffdddf !important;
+      transition: none !important;
+      font-weight: 700 !important;
+    }
+    #logoutBtn:hover {
+      background: #ff4444 !important;
+      box-shadow: 0 0 12px #ff6b6b;
+      color: white !important;
+    }
+
+    #mainContent {
+      flex: 1;
+      overflow-y: auto;
+      background: #f7f9fc;
+      padding: 2rem 3rem;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+    #mainContent h2 {
+      margin: 0 0 1.6rem;
+      font-weight: 700;
+      font-size: 1.7rem;
+      color: #2d3a52;
+      user-select: none;
+    }
+
+    /* Section style */
+    section.content-section {
+      flex: 1;
+      display: none;
+      flex-direction: column;
+      gap: 1rem;
+      animation: fadeInUp 0.5s ease forwards;
+    }
+    section.content-section.active {
+      display: flex;
+    }
+    @keyframes fadeInUp {
+      0% { opacity: 0; transform: translateY(15px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Scrollable table container */
+    .table-container {
+      overflow-x: auto;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 0 6px rgb(0 0 0 / 0.1);
+      padding: 1rem;
+    }
+
+    /* Table styles */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.91rem;
+      min-width: 600px;
+      background: white;
+      border-radius: 12px;
+      user-select: none;
+    }
+    thead tr {
+      background: linear-gradient(90deg, #1e88e5, #42a5f5);
+      box-shadow: 0 4px 8px -6px rgb(0 0 0 / 0.15);
+      color: white;
+      font-weight: 600;
+      font-size: 0.9rem;
+      user-select: none;
+    }
+    th, td {
+      padding: 0.85rem 1rem;
+      border-bottom: 1px solid #f0f4fa;
+      text-align: left;
+      vertical-align: middle;
+    }
+    tbody tr:hover {
+      background: #e3f2fd;
+      cursor: default;
+    }
+
+    /* Buttons inside tables */
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+      user-select: none;
+    }
+    .btn-edit {
+      background: #42a5f5;
+      color: white;
+    }
+    .btn-edit:hover {
+      background: #1e88e5;
+      box-shadow: 0 3px 8px #69b3ffaa;
+    }
+    .btn-delete {
+      background: #ef5350;
+      color: white;
+    }
+    .btn-delete:hover {
+      background: #d32f2f;
+      box-shadow: 0 3px 8px #ff888899;
+    }
+    .btn-remove {
+      background: #fbc02d;
+      color: #3e2723;
+    }
+    .btn-remove:hover {
+      background: #f9a825;
+      box-shadow: 0 3px 8px #fdd835aa;
+    }
+
+    /* Forms */
+    form {
+      background: white;
+      padding: 1.5rem 1.8rem;
+      border-radius: 12px;
+      box-shadow: 0 0 8px rgb(0 0 0 / 0.1);
+      user-select: text;
+      max-width: 700px;
+      margin-bottom: 2rem;
+    }
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 0.25rem;
+      color: #34495e;
+      user-select: text;
+      font-size: 0.95rem;
+    }
+    input[type="text"],
+    input[type="number"],
+    select {
+      width: 100%;
+      padding: 10px 14px;
+      font-size: 0.95rem;
+      border: 1.8px solid #cfd8dc;
+      border-radius: 10px;
+      transition: border-color 0.3s ease;
+      user-select: text;
+      color: #263238;
+    }
+    input[type="text"]:focus,
+    input[type="number"]:focus,
+    select:focus {
+      border-color: #187bcd;
+      box-shadow: 0 0 12px #74a9d8a0;
+      outline: none;
+    }
+    button.action-btn {
+      margin-top: 1.3rem;
+      background: #1e88e5;
+      color: white;
+      font-weight: 700;
+      padding: 0.75rem 2rem;
+      font-size: 1rem;
+      border-radius: 14px;
+      box-shadow: 0 8px 30px #5a9ff4aa;
+      border: none;
+      cursor: pointer;
+      transition: background-color 0.3s ease, box-shadow 0.3s ease;
+      user-select: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    button.action-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+    button.action-btn:hover:not(:disabled) {
+      background: #0d57a0;
+      box-shadow: 0 10px 30px #0d57a0cc;
+    }
+    /* Messages */
+    .msg {
+      font-weight: 600;
+      margin-top: 0.6rem;
+      font-size: 0.95rem;
+      user-select: none;
+    }
+    .msg.error {
+      color: #d32f2f;
+    }
+    .msg.success {
+      color: #1a8a00;
+    }
+    .msg.info {
+      color: #1565c0;
+    }
+
+    /* Interactive Search */
+    .filter-input {
+      padding: 0.5rem 1rem;
+      font-size: 1rem;
+      border-radius: 12px;
+      border: 2px solid #cfd8dc;
+      box-shadow: inset 0 2px 6px #e0e7ed;
+      margin-bottom: 1rem;
+      transition: border-color 0.3s ease;
+    }
+    .filter-input:focus {
+      border-color: #1e88e5;
+      box-shadow: 0 0 15px #74a9d8aa;
+      outline: none;
+    }
+
+    /* Animations for counters */
+    .count-up {
+      display: inline-block;
+      font-weight: 700;
+      color: #0d47a1;
+      font-size: 1.3rem;
+      font-variant-numeric: tabular-nums;
+      user-select: none;
+    }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      #app {
+        margin: 10px;
+        border-radius: 10px;
+      }
+      #sidebar {
+        width: 200px;
+        padding: 1rem 0.8rem;
+      }
+      #mainContent {
+        padding: 1.5rem 1rem;
+      }
+      nav button {
+        font-size: 0.9rem;
+      }
+      table {
+        min-width: 480px;
+      }
+    }
+    @media (max-width: 550px) {
+      #app {
+        flex-direction: column;
+        max-width: 100%;
+      }
+      #sidebar {
+        width: 100%;
+        flex-direction: row;
+        padding: 0.6rem 0.5rem;
+        justify-content: space-around;
+      }
+      #sidebar h1 {
+        display: none;
+      }
+      nav button {
+        padding: 0.5rem 0.6rem;
+        font-size: 0.85rem;
+      }
+      #mainContent {
+        padding: 1rem;
+      }
+      table {
+        min-width: auto;
+        font-size: 0.85rem;
+      }
+      form {
+        width: 100%;
+        padding: 1rem;
+        border-radius: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div id="app" style="display:none;">
+  <aside id="sidebar" aria-label="Main navigation">
+    <h1>INV-MGMT</h1>
+    <nav role="navigation" aria-label="Main site sections">
+      <button class="navBtn active" data-section="dashboard" aria-current="page" aria-label="Dashboard">
+        <svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" ><path d="M3 12h18M8 6h8M4 18h16"/></svg>
+        Dashboard
+      </button>
+      <button class="navBtn" data-section="products" aria-label="Product Inventory">
+        <svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" ><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        Products
+      </button>
+      <button class="navBtn" data-section="stock" aria-label="Stock Transactions">
+        <svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" ><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        Stock Manage
+      </button>
+      <button class="navBtn" data-section="orders" aria-label="Order Billing">
+        <svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" ><path d="M4 5h16v14H4z"/><path d="M9 9h6v6H9z"/></svg>
+        Orders
+      </button>
+      <button class="navBtn" data-section="reports" aria-label="Reports Analytics">
+        <svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" ><path d="M3 12h18"/><path d="M3 6h18"/><path d="M3 18h18"/></svg>
+        Reports
+      </button>
+      <button id="logoutBtn" aria-label="Logout user">Logout</button>
+    </nav>
+  </aside>
+  <main id="mainContent" tabindex="-1">
+    <section id="dashboard" class="content-section active" tabindex="0" aria-label="Dashboard overview">
+      <h2>Dashboard Overview</h2>
+      <div>
+        <span>Total Stock in Inventory: </span><span class="count-up" id="totalStockCount">0</span>
+      </div>
+      <div style="margin-top:0.75rem;">
+        <strong>Low Stock Alerts:</strong>
+        <ul id="lowStockAlerts" style="margin-top:0.4rem;"></ul>
+      </div>
+      <div style="margin-top:2rem;">
+        <strong>Recent Sales / Orders</strong>
+        <div class="table-container" style="margin-top:0.75rem;">
+          <table id="recentOrdersTable" aria-label="Recent sales and orders table">
+            <thead><tr><th>Order ID</th><th>Items</th><th>Total Price</th><th>Status</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+      <div style="margin-top:2rem;">
+        <canvas id="stockChart" aria-label="Stock in and out chart"></canvas>
+      </div>
+    </section>
+
+    <section id="products" class="content-section" tabindex="0" aria-label="Product inventory management">
+      <h2>Product / Inventory Management</h2>
+      <form id="addProductForm" aria-describedby="productAddMsg" autocomplete="off">
+        <label for="productName">Name:</label>
+        <input id="productName" type="text" required aria-required="true" aria-label="Product Name"/>
+        <label for="productCategory">Category:</label>
+        <input id="productCategory" type="text" required aria-required="true" aria-label="Product Category"/>
+        <label for="productSupplier">Supplier:</label>
+        <input id="productSupplier" type="text" required aria-required="true" aria-label="Product Supplier"/>
+        <label for="productCost">Cost Price:</label>
+        <input id="productCost" type="number" min="0" step="0.01" required aria-required="true" aria-label="Cost Price"/>
+        <label for="productSelling">Selling Price:</label>
+        <input id="productSelling" type="number" min="0" step="0.01" required aria-required="true" aria-label="Selling Price"/>
+        <label for="productQuantity">Quantity:</label>
+        <input id="productQuantity" type="number" min="0" required aria-required="true" aria-label="Initial Quantity"/>
+        <button class="action-btn" type="submit" aria-label="Add new product">Add Product</button>
+      </form>
+      <div id="productAddMsg" class="msg" role="alert" aria-live="polite"></div>
+
+      <input id="productSearch" class="filter-input" placeholder="Search products (name, category, supplier)" aria-label="Search products filter" />
+      <div class="table-container">
+        <table id="productsTable" aria-label="Products list table">
+          <thead>
+            <tr>
+              <th>Name</th><th>Category</th><th>Supplier</th><th>Cost Price</th><th>Selling Price</th><th>Quantity</th><th>Min Qty Alert</th><th>Actions</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="stock" class="content-section" tabindex="0" aria-label="Stock transactions management">
+      <h2>Stock Transactions</h2>
+      <form id="stockInForm" aria-describedby="stockInMsg" autocomplete="off">
+        <label for="stockInProduct">Product:</label>
+        <select id="stockInProduct" aria-label="Select product for stock in" required></select>
+        <label for="stockInQty">Quantity to Add:</label>
+        <input id="stockInQty" type="number" min="1" required aria-required="true" />
+        <button class="action-btn" type="submit" aria-label="Add stock to inventory">Add Stock</button>
+      </form>
+      <div id="stockInMsg" class="msg" role="alert" aria-live="polite"></div>
+
+      <form id="stockOutForm" aria-describedby="stockOutMsg" autocomplete="off" style="margin-top:1.5rem;">
+        <label for="stockOutProduct">Product:</label>
+        <select id="stockOutProduct" aria-label="Select product for stock out" required></select>
+        <label for="stockOutQty">Quantity to Deduct:</label>
+        <input id="stockOutQty" type="number" min="1" required aria-required="true"/>
+        <button class="action-btn" type="submit" aria-label="Deduct stock from inventory">Deduct Stock</button>
+      </form>
+      <div id="stockOutMsg" class="msg" role="alert" aria-live="polite"></div>
+    </section>
+
+    <section id="orders" class="content-section" tabindex="0" aria-label="Order and billing management">
+      <h2>Order / Billing</h2>
+      <form id="newOrderForm" aria-describedby="orderMsg" autocomplete="off">
+        <label for="orderCustomer">Customer Name:</label>
+        <input id="orderCustomer" type="text" required aria-required="true" aria-label="Customer name input">
+        <label for="orderProduct">Select Product:</label>
+        <select id="orderProduct" aria-label="Select product to add to order" required></select>
+        <label for="orderQty">Quantity:</label>
+        <input id="orderQty" type="number" min="1" required aria-required="true"/>
+        <button class="action-btn" type="submit" aria-label="Add product to order">Add to Order</button>
+      </form>
+      <div id="orderMsg" class="msg" role="alert" aria-live="polite"></div>
+
+      <div class="table-container" style="margin-top:1rem;">
+        <table id="orderItemsTable" aria-label="Current order items table">
+          <thead><tr><th>Product</th><th>Quantity</th><th>Price</th><th>Subtotal</th><th>Remove</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p><strong>Total Price: </strong><span id="orderTotalPrice" class="count-up">0</span></p>
+      <button id="finalizeOrderBtn" class="action-btn" aria-label="Finalize order">Finalize Order</button>
+
+      <div style="margin-top:2rem;">
+        <h3>All Orders</h3>
+        <div class="table-container">
+          <table id="allOrdersTable" aria-label="All orders table">
+            <thead><tr><th>Order ID</th><th>Customer</th><th>Items</th><th>Total Price</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="reports" class="content-section" tabindex="0" aria-label="Reports and analytics">
+      <h2>Reports</h2>
+      <label for="reportDate">Filter Sales by Date (month/year):</label>
+      <input type="month" id="reportDate" aria-label="Select month and year for sales report" />
+      <button id="generateReportBtn" class="action-btn" aria-label="Generate sales report">Generate Sales Report</button>
+      <div id="reportOutput" style="margin-top:1rem; white-space: pre-wrap; font-family: monospace; background: white; border-radius: 8px; box-shadow: 0 0 8px #ccc; padding: 1rem;"></div>
+      <canvas id="monthlySalesChart" style="margin-top: 1.5rem;" aria-label="Monthly sales chart"></canvas>
+    </section>
+  </main>
+</div>
+
+<!-- Login Section -->
+<div id="loginSection" style="background: linear-gradient(135deg, #1e88e5, #1565c0); height: 100vh; display: flex; justify-content: center; align-items: center;">
+  <form id="loginForm" autocomplete="off" aria-label="Login form" style=" background: white; padding: 3rem 4rem; border-radius: 14px; box-shadow: 0 16px 40px rgba(0,0,0,0.15); user-select: none; width: 320px; max-width: 90vw;">
+    <h1 style="text-align:center; margin-bottom: 1.6rem; font-weight: 700; color: #1565c0;">Login</h1>
+    <label for="usernameInput" style="font-weight: 600; color:#202020;">Username</label>
+    <input id="usernameInput" type="text" required aria-required="true" placeholder="admin / staff" style="font-size: 1rem; padding: 0.7rem; margin-bottom: 1rem; border-radius: 10px; border: 1.6px solid #9e9e9e;"/>
+    <label for="passwordInput" style="font-weight: 600; color:#202020;">Password</label>
+    <input id="passwordInput" type="password" required aria-required="true" placeholder="Enter Password" style="font-size: 1rem; padding: 0.7rem; margin-bottom: 1.5rem; border-radius: 10px; border: 1.6px solid #9e9e9e;"/>
+    <button type="submit" class="action-btn" aria-label="Login to system" style="width: 100%;">Log In</button>
+    <p id="loginMsg" class="msg" role="alert" aria-live="polite" style="margin-top:1rem;text-align:center;"></p>
+  </form>
+</div>
+
+<script>
+  // Core data
+  const users = {
+    admin: { password: 'admin123', role: 'admin' },
+    staff: { password: 'staff123', role: 'staff' }
+  };
+  let currentUser = null;
+  let products = [];
+  let orders = [];
+  let currentOrderItems = [];
+  let nextOrderId = 1;
+
+  // DOM refs
+  const appEl = document.getElementById('app');
+  const loginSection = document.getElementById('loginSection');
+  const mainContent = document.getElementById('mainContent');
+  const navButtons = Array.from(document.querySelectorAll('#sidebar nav button.navBtn'));
+  const logoutBtn = document.getElementById('logoutBtn');
+  const loginForm = document.getElementById('loginForm');
+  const loginMsg = document.getElementById('loginMsg');
+
+  // Smart animated count-up utility
+  class CountUpAnimator {
+    constructor(element, start = 0, end = 0, duration = 1000) {
+      this.element = element;
+      this.start = start;
+      this.end = end;
+      this.duration = duration;
+      this.frameRequest = null;
+      this.startTime = null;
+      this.animate = this.animate.bind(this);
+    }
+    animate(timestamp) {
+      if (!this.startTime) this.startTime = timestamp;
+      const progress = Math.min((timestamp - this.startTime) / this.duration, 1);
+      const value = Math.floor(progress * (this.end - this.start) + this.start);
+      this.element.textContent = value.toLocaleString();
+      if(progress < 1){
+        this.frameRequest = requestAnimationFrame(this.animate);
+      }
+    }
+    startAnimation(){
+      if(this.frameRequest) cancelAnimationFrame(this.frameRequest);
+      this.startTime = null;
+      this.frameRequest = requestAnimationFrame(this.animate);
+    }
+    update(end) {
+      this.end = end;
+      this.startAnimation();
+    }
+  }
+
+  // Initialize products with 30 items
+  const sampleItems = [
+    ["Wireless Earbuds", "Electronics", "AudioTech", 28, 60, 110, 15],
+    ["Organic Honey", "Food", "HoneyFarm", 7, 16, 45, 5],
+    ["Cotton Fabric (Meter)", "Fabrics", "Textile House", 3, 7, 90, 20],
+    ["Yoga Mats", "Sports", "FitGear", 10, 22, 70, 10],
+    ["Bluetooth Speaker", "Electronics", "SoundPro", 25, 55, 120, 15],
+    ["LED Light Bulbs", "Electronics", "BrightLights", 5, 12, 175, 25],
+    ["Stainless Steel Water Bottles", "Household", "PureHydrate", 8, 18, 80, 10],
+    ["Eco-friendly Straws", "Household", "GreenGoods", 2, 6, 95, 20],
+    ["Running Shoes", "Sportswear", "RunFast", 35, 80, 65, 15],
+    ["Digital Thermometer", "Healthcare", "MediTech", 15, 35, 100, 10],
+    ["Solar Power Banks", "Electronics", "EcoTech", 22, 48, 130, 15],
+    ["Baby Diapers (Pack)", "Baby Care", "BabySoft", 12, 28, 90, 20],
+    ["Face Masks", "Healthcare", "SafeGear", 1, 4, 320, 70],
+    ["Water Purifiers", "Household", "PureWater", 65, 150, 30, 10],
+    ["Gaming Keyboards", "Electronics", "GamePro", 40, 85, 55, 10],
+    ["Kids’ Backpacks", "Accessories", "LilPack", 15, 35, 70, 20],
+    ["Kitchen Knives Set", "Household", "SharpEdge", 25, 60, 60, 15],
+    ["Smart Watches", "Electronics", "TechTime", 50, 110, 85, 20],
+    ["Herbal Shampoo", "Personal Care", "NatureCare", 8, 18, 100, 25],
+    ["Coffee Beans (1kg)", "Food", "BrewMaster", 10, 25, 95, 20],
+    ["Men’s T-shirts", "Apparel", "WearWell", 9, 22, 140, 30],
+    ["Women’s Jeans", "Apparel", "FitCloth", 22, 48, 120, 20],
+    ["Ear Protection", "Safety", "SafeSound", 5, 13, 75, 15],
+    ["Wireless Mouse", "Electronics", "ClickTech", 12, 28, 105, 20],
+    ["Camping Tents", "Outdoor", "CampEase", 45, 110, 40, 5],
+    ["Leather Wallets", "Accessories", "LuxStyle", 20, 45, 55, 10],
+    ["Office Chairs", "Furniture", "ComfortSeats", 65, 140, 35, 10],
+    ["Desk Lamps", "Furniture", "LightHouse", 18, 40, 80, 15],
+    ["Air Purifiers", "Household", "PureAir", 55, 130, 40, 10],
+    ["Bluetooth Headphones", "Electronics", "SoundPro", 35, 80, 115, 20]
+  ];
+
+  function initProducts() {
+    products = sampleItems.map((arr, idx) => {
+      return {
+        id: idx + 1,
+        name: arr[0],
+        category: arr[1],
+        supplier: arr[2],
+        costPrice: arr[3],
+        sellingPrice: arr[4],
+        quantity: arr[5],
+        minQtyAlert: arr[6]
+      };
+    });
+  }
+
+  // Login form handling
+  loginForm.onsubmit = e => {
+    e.preventDefault();
+    const username = document.getElementById('usernameInput').value.trim();
+    const password = document.getElementById('passwordInput').value.trim();
+    if(!username || !password){
+      loginMsg.textContent = 'Please enter username and password.';
+      loginMsg.className = 'msg error';
+      return;
+    }
+    if(users[username] && users[username].password === password) {
+      currentUser = { username, role: users[username].role };
+      loginMsg.textContent = '';
+      loginSection.style.display = 'none';
+      appEl.style.display = 'flex';
+      setupNavAccess();
+      initProducts();
+      orders = [];
+      currentOrderItems = [];
+      nextOrderId = 1;
+      showSection('dashboard');
+      animateTotalStock();
+    } else {
+      loginMsg.textContent = 'Invalid username or password.';
+      loginMsg.className = 'msg error';
+    }
+  };
+
+  // Navigation buttons
+  navButtons.forEach(btn => {
+    btn.onclick = () => {
+      if(btn.id === 'logoutBtn'){
+        logoutUser();
+        return;
+      }
+      if(btn.disabled){
+        alert("Access Denied for your user role.");
+        return;
+      }
+      navButtons.forEach(b => {
+        b.classList.remove('active');
+        b.setAttribute('aria-current', 'false');
+      });
+      btn.classList.add('active');
+      btn.setAttribute('aria-current', 'page');
+      showSection(btn.dataset.section);
+    };
+  });
+
+  function showSection(name) {
+    document.querySelectorAll('section.content-section').forEach(sec => {
+      sec.classList.toggle('active', sec.id === name);
+      if(sec.id === name) sec.focus();
+    });
+    if(name === 'dashboard') loadDashboard();
+    else if(name === 'products') {
+      loadProductsTable();
+      clearMessages();
+      document.getElementById('addProductForm').reset();
+    }
+    else if(name === 'stock') {
+      populateStockDropdowns();
+      clearMessages();
+    }
+    else if(name === 'orders'){
+      loadOrdersTable();
+      loadOrderProductsDropdown();
+      clearOrderMessages();
+      currentOrderItems = [];
+      renderCurrentOrderItems();
+      clearOrderForm();
+    }
+    else if(name === 'reports'){
+      document.getElementById('reportOutput').textContent = '';
+      renderSalesChart(null);
+      document.getElementById('reportDate').value = '';
+    }
+  }
+
+  function logoutUser() {
+    currentUser = null;
+    loginSection.style.display = 'flex';
+    appEl.style.display = 'none';
+    loginForm.reset();
+    loginMsg.textContent = '';
+    navButtons.forEach(b => {
+      b.classList.remove('active');
+      b.disabled = false;
+      b.removeAttribute('aria-current');
+    });
+    navButtons[0].classList.add('active');
+    navButtons[0].setAttribute('aria-current', 'page');
+  }
+
+  function setupNavAccess() {
+    // Staff role restrictions
+    const btnsToDisable = ['products', 'reports'];
+    if(currentUser.role === 'staff'){
+      btnsToDisable.forEach(id => {
+        const btn = navButtons.find(b => b.dataset.section === id);
+        if(btn){
+          btn.disabled = true;
+        }
+      });
+    } else {
+      navButtons.forEach(b => b.disabled = false);
+    }
+  }
+
+  // Dashboard loads
+  const totalStockCountElem = document.getElementById('totalStockCount');
+  const lowStockAlertsUl = document.getElementById('lowStockAlerts');
+  const recentOrdersTbody = document.querySelector('#recentOrdersTable tbody');
+
+  let countUpAnim = null;
+  function animateTotalStock() {
+    const totalQty = products.reduce((acc, p) => acc + p.quantity, 0);
+    if(!countUpAnim) countUpAnim = new CountUpAnimator(totalStockCountElem, 0, totalQty, 1500);
+    else countUpAnim.update(totalQty);
+  }
+
+  function loadDashboard() {
+    animateTotalStock();
+    lowStockAlertsUl.innerHTML = '';
+    let hasLow = false;
+    products.forEach(p => {
+      if(p.quantity <= p.minQtyAlert){
+        hasLow = true;
+        const li = document.createElement('li');
+        li.textContent = `${p.name} - Only ${p.quantity} left!`;
+        li.style.color = '#d32f2f';
+        li.style.fontWeight = '600';
+        lowStockAlertsUl.appendChild(li);
+      }
+    });
+    if(!hasLow){
+      lowStockAlertsUl.textContent = 'No low stock alerts.';
+      lowStockAlertsUl.style.color = '#4caf50';
+    }
+    recentOrdersTbody.innerHTML = '';
+    const recent = orders.slice(-5).reverse();
+    if(recent.length === 0){
+      recentOrdersTbody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:#777;">No recent orders</td></tr>`;
+    } else {
+      recent.forEach(order => {
+        const itemDesc = order.items.map(i => `${i.name} (x${i.qty})`).join(', ');
+        recentOrdersTbody.innerHTML += `<tr>
+          <td>${order.id}</td><td>${itemDesc}</td><td>$${order.totalPrice.toFixed(2)}</td><td>${order.status}</td>
+        </tr>`;
+      });
+    }
+    renderStockChart();
+  }
+
+  const stockCtx = document.getElementById('stockChart').getContext('2d');
+  let stockChartInstance = null;
+  function renderStockChart() {
+    const stockIn = products.reduce((sum, p) => sum + p.quantity, 0);
+    const totalSalesQty = orders.reduce((sum, o) => sum + o.items.reduce((a, i) => a + i.qty, 0), 0);
+    if(stockChartInstance) stockChartInstance.destroy();
+    stockChartInstance = new Chart(stockCtx, {
+      type: 'doughnut',
+      data: {
+        labels: ['Stock In Inventory', 'Stock Out (Sales)'],
+        datasets: [{
+          label: 'Quantity',
+          data: [stockIn, totalSalesQty],
+          backgroundColor: ['#1976d2', '#d32f2f'],
+          hoverOffset: 28,
+          borderWidth: 2,
+          borderColor: '#f5f5f5'
+        }]
+      },
+      options: {
+        responsive: true,
+        cutout: '70%',
+        animation: { animateRotate: true, animateScale: true },
+        plugins: {
+          legend: { labels: { font: { size: 14 } }, position: 'bottom' },
+          tooltip: { enabled: true }
+        }
+      }
+    });
+  }
+
+  // Product management logic
+  const productAddMsg = document.getElementById('productAddMsg');
+  const addProductForm = document.getElementById('addProductForm');
+  const productSearch = document.getElementById('productSearch');
+  const productsTableBody = document.querySelector('#productsTable tbody');
+
+  productSearch.addEventListener('input', () => {
+    loadProductsTable(productSearch.value.trim().toLowerCase());
+  });
+
+  addProductForm.onsubmit = e => {
+    e.preventDefault();
+    if(currentUser.role === 'staff') {
+      productAddMsg.textContent = 'Access Denied: Staff cannot add products.';
+      productAddMsg.className = 'msg error';
+      return;
+    }
+    const name = document.getElementById('productName').value.trim();
+    const category = document.getElementById('productCategory').value.trim();
+    const supplier = document.getElementById('productSupplier').value.trim();
+    const costPrice = parseFloat(document.getElementById('productCost').value);
+    const sellingPrice = parseFloat(document.getElementById('productSelling').value);
+    const quantity = parseInt(document.getElementById('productQuantity').value, 10);
+    if(!name || !category || !supplier || isNaN(costPrice) || isNaN(sellingPrice) || isNaN(quantity)){
+      productAddMsg.textContent = 'Please complete all fields correctly.';
+      productAddMsg.className = 'msg error';
+      return;
+    }
+    const exists = products.some(p => p.name.toLowerCase() === name.toLowerCase());
+    if(exists){
+      productAddMsg.textContent = 'Product name already exists.';
+      productAddMsg.className = 'msg error';
+      return;
+    }
+    const newProduct = {
+      id: products.length > 0 ? products[products.length -1].id + 1 : 1,
+      name, category, supplier, costPrice, sellingPrice, quantity, minQtyAlert: 15
+    };
+    products.push(newProduct);
+    addProductForm.reset();
+    productAddMsg.textContent = `"${name}" added successfully!`;
+    productAddMsg.className = 'msg success';
+    loadProductsTable();
+    populateStockDropdowns();
+    populateOrderProductsDropdown();
+    loadDashboard();
+  };
+
+  function loadProductsTable(filter = '') {
+    productsTableBody.innerHTML = '';
+    const filtered = products.filter(p => 
+      p.name.toLowerCase().includes(filter) ||
+      p.category.toLowerCase().includes(filter) ||
+      p.supplier.toLowerCase().includes(filter)
+    );
+    if(filtered.length === 0){
+      productsTableBody.innerHTML = `<tr><td colspan="8" style="color:#666; text-align:center;">No products found</td></tr>`;
+      return;
+    }
+    filtered.forEach(p => {
+      productsTableBody.innerHTML += `<tr>
+        <td>${p.name}</td>
+        <td>${p.category}</td>
+        <td>${p.supplier}</td>
+        <td>$${p.costPrice.toFixed(2)}</td>
+        <td>$${p.sellingPrice.toFixed(2)}</td>
+        <td>${p.quantity}</td>
+        <td>${p.minQtyAlert}</td>
+        <td>
+          <button class="btn-sm btn-edit" onclick="editProduct(${p.id})" ${currentUser.role === 'staff' ? 'disabled' : ''} aria-label="Edit product ${p.name}">Edit</button>
+          <button class="btn-sm btn-delete" onclick="deleteProduct(${p.id})" ${currentUser.role === 'staff' ? 'disabled' : ''} aria-label="Delete product ${p.name}">Delete</button>
+        </td>
+      </tr>`;
+    });
+  }
+
+  window.editProduct = function(id){
+    if(currentUser.role === 'staff'){
+      alert('Access Denied: Staff cannot edit products.');
+      return;
+    }
+    const p = products.find(x => x.id === id);
+    if(!p) return alert('Product not found');
+    const name = prompt('Edit Name', p.name);
+    if(!name) return;
+    const category = prompt('Edit Category', p.category);
+    if(!category) return;
+    const supplier = prompt('Edit Supplier', p.supplier);
+    if(!supplier) return;
+    const costPrice = parseFloat(prompt('Edit Cost Price', p.costPrice));
+    const sellingPrice = parseFloat(prompt('Edit Selling Price', p.sellingPrice));
+    const quantity = parseInt(prompt('Edit Quantity', p.quantity));
+    if(isNaN(costPrice) || isNaN(sellingPrice) || isNaN(quantity)){
+      alert('Please enter valid numeric values.');
+      return;
+    }
+    p.name = name;
+    p.category = category;
+    p.supplier = supplier;
+    p.costPrice = costPrice;
+    p.sellingPrice = sellingPrice;
+    p.quantity = quantity;
+    loadProductsTable();
+    populateStockDropdowns();
+    populateOrderProductsDropdown();
+    loadDashboard();
+  };
+
+  window.deleteProduct = function(id){
+    if(currentUser.role === 'staff'){
+      alert('Access Denied: Staff cannot delete products.');
+      return;
+    }
+    const idx = products.findIndex(x => x.id === id);
+    if(idx === -1) return alert('Product not found.');
+    if(confirm(`Are you sure you want to delete "${products[idx].name}"?`)){
+      products.splice(idx, 1);
+      loadProductsTable();
+      populateStockDropdowns();
+      populateOrderProductsDropdown();
+      loadDashboard();
+      productAddMsg.textContent = `"${products[idx]?.name || ''}" deleted.`;
+      productAddMsg.className = 'msg success';
+    }
+  };
+
+  // Stock In/out form refills and messages
+  const stockInForm = document.getElementById('stockInForm');
+  const stockOutForm = document.getElementById('stockOutForm');
+  const stockInMsg = document.getElementById('stockInMsg');
+  const stockOutMsg = document.getElementById('stockOutMsg');
+  const stockInSelect = document.getElementById('stockInProduct');
+  const stockOutSelect = document.getElementById('stockOutProduct');
+
+  function populateStockDropdowns() {
+    stockInSelect.innerHTML = '';
+    stockOutSelect.innerHTML = '';
+    products.forEach(p => {
+      const option1 = document.createElement('option');
+      option1.value = p.id;
+      option1.textContent = p.name;
+      stockInSelect.appendChild(option1);
+      const option2 = document.createElement('option');
+      option2.value = p.id;
+      option2.textContent = p.name;
+      stockOutSelect.appendChild(option2);
+    });
+  }
+
+  stockInForm.onsubmit = e => {
+    e.preventDefault();
+    if(currentUser.role !== 'admin' && currentUser.role !== 'staff'){
+      stockInMsg.textContent = 'Unauthorized action.';
+      stockInMsg.className = 'msg error';
+      return;
+    }
+    const prodId = Number(stockInSelect.value);
+    const qty = parseInt(document.getElementById('stockInQty').value);
+    if(isNaN(qty) || qty <= 0){
+      stockInMsg.textContent = 'Please enter a valid quantity.';
+      stockInMsg.className = 'msg error';
+      return;
+    }
+    const prod = products.find(p => p.id === prodId);
+    if(!prod){
+      stockInMsg.textContent = 'Product not found.';
+      stockInMsg.className = 'msg error';
+      return;
+    }
+    prod.quantity += qty;
+    stockInMsg.textContent = `${qty} units of "${prod.name}" added. New quantity: ${prod.quantity}`;
+    stockInMsg.className = 'msg success';
+    stockInForm.reset();
+    loadProductsTable();
+    loadDashboard();
+    populateOrderProductsDropdown();
+  };
+
+  stockOutForm.onsubmit = e => {
+    e.preventDefault();
+    if(currentUser.role !== 'admin' && currentUser.role !== 'staff'){
+      stockOutMsg.textContent = 'Unauthorized action.';
+      stockOutMsg.className = 'msg error';
+      return;
+    }
+    const prodId = Number(stockOutSelect.value);
+    const qty = parseInt(document.getElementById('stockOutQty').value);
+    if(isNaN(qty) || qty <= 0){
+      stockOutMsg.textContent = 'Please enter a valid quantity.';
+      stockOutMsg.className = 'msg error';
+      return;
+    }
+    const prod = products.find(p => p.id === prodId);
+    if(!prod){
+      stockOutMsg.textContent = 'Product not found.';
+      stockOutMsg.className = 'msg error';
+      return;
+    }
+    if(qty > prod.quantity){
+      stockOutMsg.textContent = `Cannot deduct more than available stock (${prod.quantity}).`;
+      stockOutMsg.className = 'msg error';
+      return;
+    }
+    prod.quantity -= qty;
+    stockOutMsg.textContent = `${qty} units of "${prod.name}" deducted. New quantity: ${prod.quantity}`;
+    stockOutMsg.className = 'msg success';
+    stockOutForm.reset();
+    loadProductsTable();
+    loadDashboard();
+    populateOrderProductsDropdown();
+  };
+
+  function clearMessages(){
+    stockInMsg.textContent = '';
+    stockOutMsg.textContent = '';
+    stockInMsg.className = '';
+    stockOutMsg.className = '';
+    productAddMsg.textContent = '';
+    productAddMsg.className = '';
+  }
+
+  // Order Section
+  const newOrderForm = document.getElementById('newOrderForm');
+  const orderItemsTableBody = document.querySelector('#orderItemsTable tbody');
+  const orderTotalPriceSpan = document.getElementById('orderTotalPrice');
+  const allOrdersTableBody = document.querySelector('#allOrdersTable tbody');
+  const orderMsg = document.getElementById('orderMsg');
+  const orderProductSelect = document.getElementById('orderProduct');
+
+  function populateOrderProductsDropdown() {
+    orderProductSelect.innerHTML = '';
+    products.forEach(p => {
+      const option = document.createElement('option');
+      option.value = p.id;
+      option.textContent = p.name;
+      orderProductSelect.appendChild(option);
+    });
+  }
+
+  newOrderForm.onsubmit = e => {
+    e.preventDefault();
+    if(currentUser.role !== 'admin' && currentUser.role !== 'staff'){
+      orderMsg.textContent = 'Unauthorized action.';
+      orderMsg.className = 'msg error';
+      return;
+    }
+    const custName = document.getElementById('orderCustomer').value.trim();
+    const prodId = Number(orderProductSelect.value);
+    const qty = parseInt(document.getElementById('orderQty').value);
+    if(!custName){
+      orderMsg.textContent = 'Please enter customer name.';
+      orderMsg.className = 'msg error';
+      return;
+    }
+    if(isNaN(qty) || qty <= 0){
+      orderMsg.textContent = 'Enter valid quantity.';
+      orderMsg.className = 'msg error';
+      return;
+    }
+    const prod = products.find(p => p.id === prodId);
+    if(!prod){
+      orderMsg.textContent = 'Product not found.';
+      orderMsg.className = 'msg error';
+      return;
+    }
+    if(qty > prod.quantity){
+      orderMsg.textContent = `Insufficient stock for ${prod.name}. Available: ${prod.quantity}`;
+      orderMsg.className = 'msg error';
+      return;
+    }
+    const existingItem = currentOrderItems.find(i => i.id === prodId);
+    if(existingItem){
+      existingItem.qty += qty;
+    } else {
+      currentOrderItems.push({ id: prod.id, name: prod.name, qty: qty, price: prod.sellingPrice });
+    }
+    prod.quantity -= qty;
+    newOrderForm.reset();
+    orderMsg.textContent = `"${prod.name}" added to order.`;
+    orderMsg.className = 'msg success';
+    loadProductsTable();
+    loadDashboard();
+    renderCurrentOrderItems();
+  };
+
+  function renderCurrentOrderItems() {
+    orderItemsTableBody.innerHTML = '';
+    if(currentOrderItems.length === 0){
+      orderItemsTableBody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#666;">No items in current order.</td></tr>';
+      orderTotalPriceSpan.textContent = '0';
+      return;
+    }
+    let total = 0;
+    currentOrderItems.forEach((item, idx) => {
+      const subtotal = item.qty * item.price;
+      total += subtotal;
+      orderItemsTableBody.innerHTML += `<tr>
+        <td>${item.name}</td><td>${item.qty}</td><td>$${item.price.toFixed(2)}</td><td>$${subtotal.toFixed(2)}</td>
+        <td><button class="btn-remove" aria-label="Remove ${item.name} from order" onclick="removeOrderItem(${idx})">Remove</button></td>
+      </tr>`;
+    });
+    orderTotalPriceSpan.textContent = total.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits:2});
+  }
+
+  window.removeOrderItem = function(idx) {
+    const removed = currentOrderItems.splice(idx,1)[0];
+    if(removed){
+      const prod = products.find(p => p.id === removed.id);
+      if(prod) prod.quantity += removed.qty;
+      loadProductsTable();
+      loadDashboard();
+      renderCurrentOrderItems();
+    }
+  };
+
+  const finalizeOrderBtn = document.getElementById('finalizeOrderBtn');
+  finalizeOrderBtn.onclick = () => {
+    if(currentOrderItems.length === 0){
+      alert('Add items to the order before finalizing.');
+      return;
+    }
+    const custName = document.getElementById('orderCustomer').value.trim();
+    if(!custName){
+      alert('Please enter customer name before finalizing.');
+      return;
+    }
+    const totalPrice = currentOrderItems.reduce((sum, i) => sum + (i.qty * i.price), 0);
+    const order = {
+      id: 'ORD' + String(nextOrderId++).padStart(5, '0'),
+      customer: custName,
+      items: [...currentOrderItems],
+      totalPrice,
+      status: 'Pending',
+      date: new Date()
+    };
+    orders.push(order);
+    currentOrderItems = [];
+    document.getElementById('orderCustomer').value = '';
+    renderCurrentOrderItems();
+    orderMsg.textContent = `Order ${order.id} created successfully!`;
+    orderMsg.className = 'msg success';
+    loadOrdersTable();
+    loadProductsTable();
+    loadDashboard();
+  };
+
+  function loadOrdersTable(){
+    allOrdersTableBody.innerHTML = '';
+    if(orders.length === 0){
+      allOrdersTableBody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#888;">No orders found.</td></tr>';
+      return;
+    }
+    orders.forEach((order, idx) => {
+      const itemsText = order.items.map(i => `${i.name} (x${i.qty})`).join(', ');
+      allOrdersTableBody.innerHTML += `<tr>
+        <td>${order.id}</td><td>${order.customer}</td><td>${itemsText}</td><td>$${order.totalPrice.toFixed(2)}</td><td>${order.status}</td>
+        <td><select aria-label="Set order status for ${order.id}" onchange="updateOrderStatus(event, ${idx})">
+          <option value="Pending" ${order.status === 'Pending' ? 'selected' : ''}>Pending</option>
+          <option value="Completed" ${order.status === 'Completed' ? 'selected' : ''}>Completed</option>
+          <option value="Cancelled" ${order.status === 'Cancelled' ? 'selected' : ''}>Cancelled</option>
+        </select></td>
+      </tr>`;
+    });
+  }
+
+  window.updateOrderStatus = function(e, idx){
+    const newStatus = e.target.value;
+    orders[idx].status = newStatus;
+    loadDashboard();
+  };
+
+  // Reports
+  const generateReportBtn = document.getElementById('generateReportBtn');
+  const reportOutput = document.getElementById('reportOutput');
+  const monthlySalesCtx = document.getElementById('monthlySalesChart').getContext('2d');
+  let monthlySalesChart = null;
+
+  generateReportBtn.onclick = () => {
+    const dateVal = document.getElementById('reportDate').value;
+    if(!dateVal){
+      alert('Please select a month and year.');
+      return;
+    }
+    const [year, month] = dateVal.split('-').map(x => Number(x));
+    const filteredOrders = orders.filter(o => {
+      return o.date.getFullYear() === year && (o.date.getMonth() + 1) === month;
+    });
+    let reportText = `Sales Report for ${dateVal}\n-------------------------------------\n`;
+    if(filteredOrders.length === 0){
+      reportText += "No sales during this period.\n";
+    } else {
+      filteredOrders.forEach(o => {
+        reportText += `${o.id} - ${o.customer} - $${o.totalPrice.toFixed(2)} - ${o.status}\n`;
+      });
+      const fastMoving = products.slice().sort((a, b) => b.quantity - a.quantity).slice(0, 5);
+      reportText += '\nFast Moving Items:\n';
+      fastMoving.forEach(fm => { reportText += `${fm.name}: Qty ${fm.quantity}\n`; });
+      const lowStockItems = products.filter(p => p.quantity <= p.minQtyAlert);
+      reportText += '\nLow Stock Items:\n';
+      if(lowStockItems.length === 0) reportText += 'None\n';
+      else lowStockItems.forEach(ls => { reportText += `${ls.name}: Qty ${ls.quantity}\n`; });
+    }
+    reportOutput.textContent = reportText;
+    renderSalesChart(filteredOrders);
+  }
+
+  function renderSalesChart(filteredOrders) {
+    if(monthlySalesChart) monthlySalesChart.destroy();
+    if(!filteredOrders || filteredOrders.length === 0){
+      monthlySalesChart = new Chart(monthlySalesCtx, {
+        type: 'bar',
+        data: {
+          labels: [],
+          datasets: []
+        },
+        options: {responsive:true}
+      });
+      return;
+    }
+    // Aggregate sales per product for chart
+    const productSales = new Map();
+    filteredOrders.forEach(order => {
+      order.items.forEach(item => {
+        productSales.set(item.name, (productSales.get(item.name) || 0) + item.qty);
+      });
+    });
+    const labels = Array.from(productSales.keys());
+    const data = Array.from(productSales.values());
+    monthlySalesChart = new Chart(monthlySalesCtx, {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [
+          {
+            label: 'Quantity Sold',
+            data,
+            backgroundColor: 'rgba(30,136,229,0.8)',
+            borderRadius: 8,
+            borderSkipped: false
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        scales: {
+          x: { ticks: { maxRotation: 55, minRotation: 15 } },
+          y: { beginAtZero: true }
+        },
+        plugins: {
+          tooltip: { enabled: true }
+        }
+      }
+    });
+  }
+
+  // Clear order form / messages
+  function clearOrderForm() {
+    document.getElementById('newOrderForm').reset();
+  }
+  function clearOrderMessages() {
+    orderMsg.textContent = '';
+    orderMsg.className = '';
+  }
+  function clearMessages(){
+    productAddMsg.textContent = '';
+    productAddMsg.className = '';
+    stockInMsg.textContent = '';
+    stockInMsg.className = '';
+    stockOutMsg.textContent = '';
+    stockOutMsg.className = '';
+    orderMsg.textContent = '';
+    orderMsg.className = '';
+  }
+
+</script>
+
+</body>
+</html>
